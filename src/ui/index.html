@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Mind Extension</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main-app></main-app>
+
+    <!-- Load Web Components -->
+    <script src="app/MainApp.js"></script>
+    <script src="ask/AskView.js"></script>
+
+    <script>
+        // App initialization
+        console.log('Digital Mind Extension - Phase 6 Complete');
+        console.log('Electron API available:', typeof window.electronAPI !== 'undefined');
+        
+        // Test electronAPI availability
+        if (window.electronAPI) {
+            console.log('Available API methods:', Object.keys(window.electronAPI));
+        }
+
+        // Initialize app when DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Digital Mind Extension UI initialized');
+            
+            // Test component registration
+            const mainApp = document.querySelector('main-app');
+            if (mainApp) {
+                console.log('MainApp component loaded successfully');
+            }
+        });
+    </script>
+</body>
+</html>
