@@ -1,4 +1,5 @@
-const { createStreamingLLM } = require('../common/ai/factory');
+const { ChatOpenAI } = require('@langchain/openai');
+const { HumanMessage, SystemMessage } = require('@langchain/core/messages');
 const sqliteClient = require('../common/services/sqliteClient');
 const settingsService = require('../common/services/settingsService');
 const userService = require('../common/services/userService');
@@ -30,22 +31,6 @@ class AskService extends EventEmitter {
       // Get conversation history
       const history = await this.getConversationHistory();
       
-      // Prepare messages for AI
-      const messages = [
-        {
-          role: 'system',
-          content: this.buildSystemPrompt()
-        },
-        ...history,
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: question },
-            { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${screenshot}` } }
-          ]
-        }
-      ];
-
       // Get AI provider settings
       const provider = settingsService.getAIProvider();
       const apiKey = settingsService.getAPIKey(provider);
@@ -54,18 +39,49 @@ class AskService extends EventEmitter {
         throw new Error(`API key not configured for provider: ${provider}`);
       }
 
-      // Generate AI response
-      const llm = await createStreamingLLM(provider, { 
-        apiKey,
-        model: settingsService.getSettings().ai[provider].model || 'gpt-4'
+      // Create LangChain ChatOpenAI instance
+      const llm = new ChatOpenAI({
+        modelName: 'gpt-4o-mini', // Use vision-capable model
+        openAIApiKey: apiKey,
+        streaming: true,
+        temperature: 0.7,
+        maxTokens: 2048
       });
+
+      // Prepare messages for LangChain
+      const messages = [
+        new SystemMessage(this.buildSystemPrompt()),
+        ...history.map(msg => {
+          if (msg.role === 'user') {
+            return new HumanMessage({
+              content: [
+                { type: 'text', text: msg.content },
+                { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${screenshot}` } }
+              ]
+            });
+          } else {
+            return new HumanMessage(msg.content);
+          }
+        }),
+        new HumanMessage({
+          content: [
+            { type: 'text', text: question },
+            { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${screenshot}` } }
+          ]
+        })
+      ];
       
       let response = '';
       
-      for await (const chunk of llm.generateStream(messages)) {
-        response += chunk;
-        // Emit streaming response to UI
-        this.emit('response-chunk', chunk);
+      // Stream the response using LangChain
+      const stream = await llm.stream(messages);
+      
+      for await (const chunk of stream) {
+        if (chunk.content) {
+          response += chunk.content;
+          // Emit streaming response to UI
+          this.emit('response-chunk', chunk.content);
+        }
       }
 
       // Save AI response
