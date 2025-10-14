@@ -22,21 +22,7 @@ class MainApp extends HTMLElement {
   render() {
     const overlayClass = this.isOverlayMode ? 'overlay-mode' : '';
     
-    this.innerHTML = `
-      <div class="app-container ${overlayClass}">
-        <header class="app-header">
-          <h1 class="app-title">Digital Mind Extension</h1>
-          ${!this.isOverlayMode ? '<p class="app-subtitle">AI-Powered Real-Time Assistance</p>' : ''}
-          <button class="ask-btn" id="askToggleBtn">
-            ${this.isAsking ? 'Hide Ask' : 'Ask Question'}
-          </button>
-        </header>
-        
-        <main class="app-main">
-          <ask-view isActive="${this.isAsking}" overlayMode="${this.isOverlayMode}"></ask-view>
-        </main>
-      </div>
-    `;
+    this.innerHTML = `<div class="app-container ${overlayClass}"><header class="app-header"><h1 class="app-title">Digital Mind Extension</h1>${!this.isOverlayMode ? '<p class="app-subtitle">AI-Powered Real-Time Assistance</p>' : ''}<button class="ask-btn" id="askToggleBtn">${this.isAsking ? 'Hide Ask' : 'Ask Question'}</button></header><main class="app-main"><ask-view isActive="${this.isAsking}" overlayMode="${this.isOverlayMode}"></ask-view></main></div>`;
   }
 
   setupEventListeners() {

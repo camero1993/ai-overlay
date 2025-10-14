@@ -119,7 +119,7 @@ class AskView extends HTMLElement {
   }
 
   updateSubmitButton() {
-    const submitBtn = this.querySelector('#submitBtn');
+    const submitBtn = document.getElementById('submitBtn');
     if (submitBtn) {
       submitBtn.disabled = this.isProcessing || !this.question.trim();
     }

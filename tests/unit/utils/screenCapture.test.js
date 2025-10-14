@@ -19,8 +19,10 @@ const mockSharp = {
   toBuffer: jest.fn()
 };
 
+const mockSharpConstructor = jest.fn(() => mockSharp);
+
 jest.mock('sharp', () => {
-  return jest.fn(() => mockSharp);
+  return mockSharpConstructor;
 });
 
 const { captureScreenshot } = require('../../../src/features/common/utils/screenCapture');
@@ -28,6 +30,8 @@ const { captureScreenshot } = require('../../../src/features/common/utils/screen
 describe('ScreenCapture Utility Unit Tests', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // Reset sharp mock to default implementation
+    mockSharpConstructor.mockImplementation(() => mockSharp);
   });
 
   describe('Screenshot Capture', () => {
@@ -50,7 +54,7 @@ describe('ScreenCapture Utility Unit Tests', () => {
         types: ['screen'],
         thumbnailSize: { width: 1920, height: 1080 }
       });
-      expect(mockSharp).toHaveBeenCalledWith(mockSources[0].thumbnail);
+      expect(mockSharpConstructor).toHaveBeenCalledWith(mockSources[0].thumbnail);
       expect(mockSharp.resize).toHaveBeenCalledWith({ height: 800 });
       expect(mockSharp.jpeg).toHaveBeenCalledWith({ quality: 80 });
       expect(mockSharp.toBuffer).toHaveBeenCalled();
@@ -171,8 +175,13 @@ describe('ScreenCapture Utility Unit Tests', () => {
         thumbnail: null // Invalid thumbnail
       }];
       mockDesktopCapturer.getSources.mockResolvedValue(mockSources);
+      
+      // Mock sharp to throw an error when given null input
+      mockSharpConstructor.mockImplementation(() => {
+        throw new Error('Invalid input');
+      });
 
-      await expect(captureScreenshot()).rejects.toThrow();
+      await expect(captureScreenshot()).rejects.toThrow('Invalid input');
     });
 
     test('should handle empty thumbnail buffer', async () => {
@@ -198,7 +207,7 @@ describe('ScreenCapture Utility Unit Tests', () => {
       const result = await captureScreenshot();
 
       // Should use the first screen source
-      expect(mockSharp).toHaveBeenCalledWith(mockSources[0].thumbnail);
+      expect(mockSharpConstructor).toHaveBeenCalledWith(mockSources[0].thumbnail);
       expect(result).toBeDefined();
     });
   });
